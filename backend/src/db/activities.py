@@ -36,3 +36,54 @@ async def get_activities(db, tid: int, user_id: int):
         .run()
     )
     return activity_list.results
+
+
+async def create_activity(db, tid, posts, user_id):
+    result = (
+        await db.prepare("""
+        INSERT INTO activities (
+            trip_id,
+            place_id,
+            name,
+            category,
+            start_datetime,
+            end_datetime,
+            memo)
+        SELECT ?, ?, ?, ?, ?, ?, ?
+        WHERE EXISTS (
+            SELECT 1
+            FROM trip_users
+            WHERE trip_id = ?
+            AND user_id = ?)
+        AND (
+            ? IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM places
+                WHERE id = ?
+                AND trip_id = ?)
+            )
+        RETURNING
+            id, trip_id, place_id, name, category, start_datetime, end_datetime, memo
+        """)
+        .bind(
+            tid,
+            posts["place_id"],
+            posts["name"],
+            posts["category"],
+            posts["start_datetime"],
+            posts["end_datetime"],
+            posts["memo"],
+            tid,
+            user_id,
+            posts["place_id"],
+            posts["place_id"],
+            tid,
+        )
+        .run()
+    )
+
+    if not result.results:
+        return None
+
+    return result.results[0]
