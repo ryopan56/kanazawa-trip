@@ -87,3 +87,50 @@ async def create_activity(db, tid, posts, user_id):
         return None
 
     return result.results[0]
+
+
+async def update_activity(db, tid, updates, user_id, aid):
+    columns = {"place_id", "name", "category", "start_datetime", "end_datetime", "memo"}
+
+    set_sql_parts = []
+    values = []
+
+    for key, value in updates.items():
+        if key not in columns:
+            continue
+
+        set_sql_parts.append(f"{key} = ?")
+        values.append(value)
+
+    pid = updates.get("place_id")
+
+    sql = f"""
+        UPDATE activities
+        SET {",".join(set_sql_parts)}
+        WHERE id = ?
+        AND trip_id = ?
+        AND EXISTS (
+        SELECT 1
+        FROM trip_users
+        WHERE trip_users.trip_id = ?
+        AND trip_users.user_id = ?)
+        AND (
+            ? IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM places
+                WHERE places.id = ?
+                AND places.trip_id = ?)
+            )
+        RETURNING
+            id, trip_id, place_id, name, category, start_datetime, end_datetime, memo
+        """
+
+    result = (
+        await db.prepare(sql).bind(*values, aid, tid, tid, user_id, pid, pid, tid).run()
+    )
+
+    if not result.results:
+        return None
+
+    return result.results[0]
