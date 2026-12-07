@@ -130,6 +130,7 @@ export default function TripsPage() {
     }
     if (Object.keys(updateData).length === 0) {
       setEditTrip(null);
+      setOriginalEditTrip(null);
       return;
     }
 
@@ -168,6 +169,7 @@ export default function TripsPage() {
         );
       } finally {
         setEditTrip(null);
+        setOriginalEditTrip(null);
       }
     } finally {
       setIsUpdating(false);
@@ -182,7 +184,9 @@ export default function TripsPage() {
       try {
         await deleteTrip(tripId);
         if (tripId === editTrip?.id) {
+          setOriginalEditTrip(null);
           setEditTrip(null);
+          setUpdateError(null);
         }
       } catch (errorMessage) {
         console.error(errorMessage);
@@ -360,6 +364,7 @@ export default function TripsPage() {
             <button
               type="button"
               onClick={() => {
+                setOriginalEditTrip(null);
                 setEditTrip(null);
                 setUpdateError(null);
                 setDeleteError(null);
@@ -378,6 +383,7 @@ export default function TripsPage() {
         onClick={() => {
           setCreateOpen(!isCreateOpen);
           setCreateError(null);
+          setOriginalEditTrip(null);
           setEditTrip(null);
           setUpdateError(null);
           setDeleteError(null);

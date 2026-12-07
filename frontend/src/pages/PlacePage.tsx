@@ -39,6 +39,21 @@ export default function PlacesPage() {
     async function loadPlaces() {
       setLoading(true);
       setError(null);
+      setError(null);
+      setPlaces([]);
+
+      setIsCreateOpen(false);
+      setCreateError(null);
+      setCreateForm({
+        name: "",
+        address: "",
+      });
+
+      setOriginalPlace(null);
+      setEditPlace(null);
+      setUpdateError(null);
+
+      setDeleteError(null);
 
       if (!tid || !Number.isInteger(numericId) || numericId <= 0) {
         setError("ページが見つかりません");
@@ -143,6 +158,7 @@ export default function PlacesPage() {
     }
     if (Object.keys(placeData).length === 0) {
       setEditPlace(null);
+      setOriginalPlace(null);
       return;
     }
 
@@ -180,6 +196,7 @@ export default function PlacesPage() {
           "場所を編集しましたが、場所一覧を取得できませんでした。再度更新せず、ページを再読み込みしてください。",
         );
       } finally {
+        setOriginalPlace(null);
         setEditPlace(null);
       }
     } finally {
@@ -195,7 +212,9 @@ export default function PlacesPage() {
       try {
         await deletePlace(numericId, placeId);
         if (placeId === editPlace?.id) {
+          setOriginalPlace(null);
           setEditPlace(null);
+          setUpdateError(null);
         }
       } catch (errorMessage) {
         console.error(errorMessage);
@@ -341,6 +360,7 @@ export default function PlacesPage() {
             <button
               type="button"
               onClick={() => {
+                setOriginalPlace(null);
                 setEditPlace(null);
                 setUpdateError(null);
                 setDeleteError(null);
@@ -360,6 +380,7 @@ export default function PlacesPage() {
         onClick={() => {
           setIsCreateOpen(!isCreateOpen);
           setCreateError(null);
+          setOriginalPlace(null);
           setEditPlace(null);
           setUpdateError(null);
           setDeleteError(null);
