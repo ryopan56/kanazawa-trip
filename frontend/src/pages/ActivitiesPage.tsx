@@ -245,32 +245,47 @@ export default function ActivitiesPage() {
 
     try {
       const activityData: UpdateActivity = {};
-      const oldEndDatetime = originalActivity.end_datetime?.trim() || null;
+
+      const isStartChanged =
+        toJSTInput(originalActivity.start_datetime) !==
+        editActivity.start_datetime;
+
+      const oldEndDatetime = originalActivity.end_datetime
+        ? toJSTInput(originalActivity.end_datetime)
+        : null;
       const newEndDatetime = editActivity.end_datetime?.trim() || null;
+      const isEndChanged = oldEndDatetime !== newEndDatetime;
+
       const oldMemo = originalActivity.memo?.trim() || null;
       const newMemo = editActivity.memo?.trim() || null;
 
       if (originalActivity.place_id !== editActivity.place_id) {
         activityData.place_id = editActivity.place_id;
       }
+
       if (originalActivity.name !== editActivity.name) {
         activityData.name = editActivity.name;
       }
+
       if (originalActivity.category !== editActivity.category) {
         activityData.category = editActivity.category;
       }
-      if (
-        originalActivity.start_datetime !== editActivity.start_datetime ||
-        oldEndDatetime !== newEndDatetime
-      ) {
-        activityData.start_datetime = toUtc(editActivity.start_datetime);
-        activityData.end_datetime = newEndDatetime
-          ? toUtc(newEndDatetime)
-          : null;
+
+      if (isStartChanged || isEndChanged) {
+        activityData.start_datetime = isStartChanged
+          ? toUtc(editActivity.start_datetime)
+          : originalActivity.start_datetime;
+        activityData.end_datetime = isEndChanged
+          ? newEndDatetime
+            ? toUtc(newEndDatetime)
+            : null
+          : originalActivity.end_datetime;
       }
+
       if (oldMemo !== newMemo) {
         activityData.memo = newMemo;
       }
+
       if (Object.keys(activityData).length === 0) {
         setOriginalActivity(null);
         setEditActivity(null);
@@ -340,15 +355,14 @@ export default function ActivitiesPage() {
                 type="button"
                 disabled={isBusy}
                 onClick={() => {
-                  const activityForEdit: Activity = {
+                  setOriginalActivity({ ...activity });
+                  setEditActivity({
                     ...activity,
                     start_datetime: toJSTInput(activity.start_datetime),
                     end_datetime: activity.end_datetime
                       ? toJSTInput(activity.end_datetime)
                       : null,
-                  };
-                  setOriginalActivity({ ...activityForEdit });
-                  setEditActivity({ ...activityForEdit });
+                  });
                   setIsCreateOpen(false);
                   setUpdateError(null);
                   setCreateError(null);
