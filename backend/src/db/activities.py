@@ -134,3 +134,22 @@ async def update_activity(db, tid, updates, user_id, aid):
         return None
 
     return result.results[0]
+
+
+async def delete_activity(db, tid, user_id, aid):
+    result = (
+        await db.prepare("""
+        DELETE FROM activities
+        WHERE id = ? AND trip_id = ?
+        AND EXISTS (
+        SELECT 1
+        FROM trip_users
+        WHERE trip_users.trip_id = ?
+        AND trip_users.user_id = ?)
+        RETURNING id
+        """)
+        .bind(aid, tid, tid, user_id)
+        .run()
+    )
+
+    return bool(result.results)

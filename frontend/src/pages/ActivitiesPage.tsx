@@ -10,6 +10,7 @@ import {
   getActivities,
   createActivity,
   updateActivity,
+  deleteActivity,
 } from "../api/activities";
 import { getPlaces } from "../api/places";
 
@@ -45,7 +46,12 @@ export default function ActivitiesPage() {
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const isBusy = isCreating || isUpdating;
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deletingActivityId, setDeletingActivityId] = useState<number | null>(
+    null,
+  );
+
+  const isBusy = isCreating || isUpdating || deletingActivityId !== null;
 
   function formatJST(value: string): string {
     const formattedDate = new Date(value);
@@ -96,6 +102,7 @@ export default function ActivitiesPage() {
 
       setIsCreateOpen(false);
       setCreateError(null);
+      setDeleteError(null);
 
       if (!tid || !Number.isInteger(numericId) || numericId <= 0) {
         setError("ページが見つかりません");
@@ -338,6 +345,52 @@ export default function ActivitiesPage() {
     }
   }
 
+  async function handleDelete(activityId: number) {
+    setDeleteError(null);
+    setDeletingActivityId(activityId);
+
+    try {
+      try {
+        await deleteActivity(numericId, activityId);
+        if (activityId === editActivity?.id) {
+          setOriginalActivity(null);
+          setEditActivity(null);
+          setUpdateError(null);
+        }
+      } catch (errorMessage) {
+        console.error(errorMessage);
+        // JWTなし/有効期限切れの場合`/login` に遷移させる
+        if (errorMessage instanceof Error) {
+          if (errorMessage.message === "HTTP 401") {
+            navigate("/login", { replace: true });
+            return;
+          }
+        }
+        setDeleteError("予定を削除できませんでした");
+        return;
+      }
+
+      try {
+        const data: Activity[] = await getActivities(numericId);
+        setActivities(data);
+      } catch (errorMessage) {
+        console.error(errorMessage);
+        // JWTなし/有効期限切れの場合`/login` に遷移させる
+        if (errorMessage instanceof Error) {
+          if (errorMessage.message === "HTTP 401") {
+            navigate("/login", { replace: true });
+            return;
+          }
+        }
+        setDeleteError(
+          "予定を削除しましたが、予定一覧を取得できませんでした。再度削除せず、ページを再読み込みしてください。",
+        );
+      }
+    } finally {
+      setDeletingActivityId(null);
+    }
+  }
+
   return (
     <>
       {activities.length === 0 ? (
@@ -366,14 +419,31 @@ export default function ActivitiesPage() {
                   setIsCreateOpen(false);
                   setUpdateError(null);
                   setCreateError(null);
+                  setDeleteError(null);
                 }}
               >
                 編集
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => {
+                  const confirmed = window.confirm(
+                    `${activity.name}を削除しますか？`,
+                  );
+                  if (confirmed) {
+                    void handleDelete(activity.id);
+                  }
+                }}
+              >
+                {deletingActivityId === activity.id ? "削除中" : "削除"}
               </button>
             </li>
           ))}
         </ul>
       )}
+
+      {deleteError && <p style={{ color: "red" }}>{deleteError}</p>}
 
       {editActivity && (
         <form
@@ -553,6 +623,7 @@ export default function ActivitiesPage() {
                 setOriginalActivity(null);
                 setEditActivity(null);
                 setUpdateError(null);
+                setDeleteError(null);
               }}
             >
               キャンセル
@@ -571,6 +642,7 @@ export default function ActivitiesPage() {
           setOriginalActivity(null);
           setEditActivity(null);
           setUpdateError(null);
+          setDeleteError(null);
         }}
         disabled={isBusy}
       >

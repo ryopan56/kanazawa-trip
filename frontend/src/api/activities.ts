@@ -3,7 +3,7 @@ import type {
   CreateActivity,
   UpdateActivity,
 } from "../types/activity";
-import { requestJson } from "./client";
+import { requestJson, requestNoContent } from "./client";
 
 export async function getActivities(tripId: number): Promise<Activity[]> {
   return requestJson<Activity[]>(`/api/trips/${tripId}/activities`);
@@ -36,6 +36,19 @@ export async function updateActivity(
     body: JSON.stringify(activityData),
   };
   return requestJson<Activity>(
+    `/api/trips/${tripId}/activities/${activityId}`,
+    options,
+  );
+}
+
+export async function deleteActivity(
+  tripId: number,
+  activityId: number,
+): Promise<void> {
+  const options: RequestInit = {
+    method: "DELETE",
+  };
+  return requestNoContent(
     `/api/trips/${tripId}/activities/${activityId}`,
     options,
   );
