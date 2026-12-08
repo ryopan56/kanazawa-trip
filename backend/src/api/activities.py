@@ -1,5 +1,10 @@
 from fastapi import Request, APIRouter, HTTPException, Depends
-from db.activities import get_activities, create_activity, update_activity
+from db.activities import (
+    get_activities,
+    create_activity,
+    update_activity,
+    delete_activity,
+)
 from schemas.activities import ActivityCreate, ActivityUpdate
 from auth.dependencies import get_current_user_id
 
@@ -69,3 +74,14 @@ async def update_activity_api(
         raise HTTPException(status_code=404, detail="Activity not found")
 
     return update_data
+
+
+@router.delete("/{aid}", status_code=204)
+async def delete_activity_api(
+    tid: int, aid: int, request: Request, user_id: int = Depends(get_current_user_id)
+):
+    env = request.scope["env"]
+    deleted_activity = await delete_activity(env.DB, tid, user_id, aid)
+
+    if not deleted_activity:
+        raise HTTPException(status_code=404, detail="Activity not found")
