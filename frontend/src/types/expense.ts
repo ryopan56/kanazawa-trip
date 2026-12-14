@@ -1,0 +1,8 @@
+export type Expense = {
+  id: number;
+  trip_id: number;
+  amount: number;
+  category: string;
+  expense_date: string;
+  memo: string | null;
+};

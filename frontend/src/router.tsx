@@ -3,6 +3,7 @@ import TripsPage from "./pages/TripsPage";
 import LoginPage from "./pages/LoginPage";
 import PlacesPage from "./pages/PlacePage";
 import ActivitiesPage from "./pages/ActivitiesPage";
+import ExpensesPage from "./pages/ExpensesPage";
 
 export const router = createBrowserRouter([
   {
@@ -24,5 +25,9 @@ export const router = createBrowserRouter([
   {
     path: "/trips/:tid/activities",
     Component: ActivitiesPage,
+  },
+  {
+    path: "/trips/:tid/expenses",
+    Component: ExpensesPage,
   },
 ]);
