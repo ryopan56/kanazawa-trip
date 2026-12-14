@@ -274,6 +274,7 @@ export default function TripsPage() {
             </button>
             <Link to={`/trips/${trip.id}/places`}>場所一覧へ</Link>
             <Link to={`/trips/${trip.id}/activities`}>予定一覧へ</Link>
+            <Link to={`/trips/${trip.id}/expenses`}>支出一覧へ</Link>
           </li>
         ))}
       </ul>
