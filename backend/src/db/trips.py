@@ -15,6 +15,26 @@ async def get_trips(db, user_id):
     return result.results
 
 
+async def get_trip(db, tid: int, user_id: int):
+    result = (
+        await db.prepare("""
+        SELECT T.id, T.start_date, T.end_date
+        FROM trips AS T
+        INNER JOIN trip_users AS TU
+        ON T.id = TU.trip_id
+        WHERE TU.user_id = ?
+        AND T.id = ?
+        """)
+        .bind(user_id, tid)
+        .run()
+    )
+
+    if not result.results:
+        return None
+
+    return result.results[0]
+
+
 async def create_trip(db, name, start_date, end_date, user_id):
     result = await db.batch(
         [

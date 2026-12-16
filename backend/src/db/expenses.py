@@ -34,3 +34,47 @@ async def get_expenses(db, tid: int, user_id: int):
         .run()
     )
     return expense_list.results
+
+
+async def create_expense(db, tid: int, posts, user_id: int):
+    result = (
+        await db.prepare("""
+            INSERT INTO expenses (
+            trip_id,
+            amount,
+            category,
+            expense_date,
+            memo)
+        SELECT ?, ?, ?, ?, ?
+        WHERE EXISTS (
+            SELECT 1
+            FROM trip_users
+            WHERE trip_id = ?
+            AND user_id = ?)
+        AND EXISTS (
+            SELECT 1
+            FROM trips
+            WHERE id = ?
+            AND start_date <= ?
+            AND end_date >= ?)
+        RETURNING id, trip_id, amount, category, expense_date, memo
+        """)
+        .bind(
+            tid,
+            posts["amount"],
+            posts["category"],
+            posts["expense_date"],
+            posts["memo"],
+            tid,
+            user_id,
+            tid,
+            posts["expense_date"],
+            posts["expense_date"],
+        )
+        .run()
+    )
+
+    if not result.results:
+        return None
+
+    return result.results[0]
