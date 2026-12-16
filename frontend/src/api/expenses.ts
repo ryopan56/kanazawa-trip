@@ -1,6 +1,20 @@
-import type { Expense } from "../types/expense";
+import type { CreateExpense, Expense } from "../types/expense";
 import { requestJson } from "./client";
 
 export async function getExpenses(tripId: number): Promise<Expense[]> {
   return requestJson<Expense[]>(`/api/trips/${tripId}/expenses`);
+}
+
+export async function createExpense(
+  tripId: number,
+  expenseData: CreateExpense,
+): Promise<Expense> {
+  const options: RequestInit = {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(expenseData),
+  };
+  return requestJson<Expense>(`/api/trips/${tripId}/expenses`, options);
 }
