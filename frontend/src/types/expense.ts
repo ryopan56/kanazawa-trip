@@ -14,9 +14,16 @@ export type CreateExpense = {
   memo: string | null;
 };
 
-export type CreateForm = {
+export type ExpenseForm = {
   amount: string;
   category: string;
   expense_date: string;
   memo: string | null;
+};
+
+export type UpdateExpense = {
+  amount?: number;
+  category?: string;
+  expense_date?: string;
+  memo?: string | null;
 };

@@ -78,3 +78,60 @@ async def create_expense(db, tid: int, posts, user_id: int):
         return None
 
     return result.results[0]
+
+
+async def update_expense(db, tid: int, updates, user_id: int, eid: int):
+    columns = {"amount", "category", "expense_date", "memo"}
+
+    set_sql_parts = []
+
+    values = []
+
+    for key, value in updates.items():
+        if key not in columns:
+            continue
+
+        set_sql_parts.append(f"{key} = ?")
+        values.append(value)
+
+    values.extend(
+        [
+            eid,
+            tid,
+            user_id,
+            tid,
+            updates.get("expense_date"),
+            tid,
+            updates.get("expense_date"),
+            updates.get("expense_date"),
+        ]
+    )
+
+    sql = f"""
+        UPDATE expenses
+        SET {", ".join(set_sql_parts)}, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        AND trip_id = ?
+        AND EXISTS (
+            SELECT 1
+            FROM trip_users
+            WHERE trip_users.user_id = ?
+            AND trip_users.trip_id = ?)
+        AND (
+            ? IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM trips
+                WHERE id = ?
+                AND start_date <= ?
+                AND end_date >= ?)
+           )
+        RETURNING id, trip_id, amount, category, expense_date, memo
+        """
+
+    result = await db.prepare(sql).bind(*values).run()
+
+    if not result.results:
+        return None
+
+    return result.results[0]
