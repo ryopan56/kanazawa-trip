@@ -1,4 +1,4 @@
-import type { CreateExpense, Expense } from "../types/expense";
+import type { CreateExpense, Expense, UpdateExpense } from "../types/expense";
 import { requestJson } from "./client";
 
 export async function getExpenses(tripId: number): Promise<Expense[]> {
@@ -17,4 +17,22 @@ export async function createExpense(
     body: JSON.stringify(expenseData),
   };
   return requestJson<Expense>(`/api/trips/${tripId}/expenses`, options);
+}
+
+export async function updateExpense(
+  tripId: number,
+  expenseId: number,
+  expenseData: UpdateExpense,
+): Promise<Expense> {
+  const options: RequestInit = {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(expenseData),
+  };
+  return requestJson<Expense>(
+    `/api/trips/${tripId}/expenses/${expenseId}`,
+    options,
+  );
 }
