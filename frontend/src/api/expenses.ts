@@ -1,5 +1,5 @@
 import type { CreateExpense, Expense, UpdateExpense } from "../types/expense";
-import { requestJson } from "./client";
+import { requestJson, requestNoContent } from "./client";
 
 export async function getExpenses(tripId: number): Promise<Expense[]> {
   return requestJson<Expense[]>(`/api/trips/${tripId}/expenses`);
@@ -32,6 +32,19 @@ export async function updateExpense(
     body: JSON.stringify(expenseData),
   };
   return requestJson<Expense>(
+    `/api/trips/${tripId}/expenses/${expenseId}`,
+    options,
+  );
+}
+
+export async function deleteExpense(
+  tripId: number,
+  expenseId: number,
+): Promise<void> {
+  const options: RequestInit = {
+    method: "DELETE",
+  };
+  return requestNoContent(
     `/api/trips/${tripId}/expenses/${expenseId}`,
     options,
   );

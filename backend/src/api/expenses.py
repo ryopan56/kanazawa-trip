@@ -1,5 +1,5 @@
 from fastapi import Request, APIRouter, HTTPException, Depends
-from db.expenses import get_expenses, create_expense, update_expense
+from db.expenses import get_expenses, create_expense, update_expense, delete_expense
 from db.trips import get_trip
 from schemas.expenses import ExpenseCreate, ExpenseUpdate
 from auth.dependencies import get_current_user_id
@@ -85,3 +85,14 @@ async def update_expense_api(
         raise HTTPException(status_code=404, detail="Expense not found")
 
     return update_data
+
+
+@router.delete("/{eid}", status_code=204)
+async def delete_expense_api(
+    tid: int, eid: int, request: Request, user_id: int = Depends(get_current_user_id)
+):
+    env = request.scope["env"]
+    deleted_expense = await delete_expense(env.DB, tid, user_id, eid)
+
+    if not deleted_expense:
+        raise HTTPException(status_code=404, detail="Expense not found")
