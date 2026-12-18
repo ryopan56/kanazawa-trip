@@ -135,3 +135,22 @@ async def update_expense(db, tid: int, updates, user_id: int, eid: int):
         return None
 
     return result.results[0]
+
+
+async def delete_expense(db, tid, user_id, eid):
+    result = (
+        await db.prepare("""
+        DELETE FROM expenses
+        WHERE id = ? AND trip_id = ?
+        AND EXISTS (
+            SELECT 1
+            FROM trip_users
+            WHERE trip_id = ?
+            AND user_id = ?)
+        RETURNING id
+        """)
+        .bind(eid, tid, tid, user_id)
+        .run()
+    )
+
+    return bool(result.results)

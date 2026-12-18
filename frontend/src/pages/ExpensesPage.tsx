@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect } from "react";
 import { useParams, useNavigate } from "react-router";
 import type {
   UpdateExpense,
@@ -6,7 +6,12 @@ import type {
   ExpenseForm,
   Expense,
 } from "../types/expense";
-import { updateExpense, createExpense, getExpenses } from "../api/expenses";
+import {
+  updateExpense,
+  createExpense,
+  getExpenses,
+  deleteExpense,
+} from "../api/expenses";
 import { ApiError } from "../api/client";
 
 export default function ExpensesPage() {
@@ -37,7 +42,12 @@ export default function ExpensesPage() {
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const isBusy = isCreating || isUpdating;
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deletingExpenseId, setDeletingExpenseId] = useState<number | null>(
+    null,
+  );
+
+  const isBusy = isCreating || isUpdating || deletingExpenseId !== null;
 
   useEffect(() => {
     async function loadExpenses() {
@@ -57,6 +67,8 @@ export default function ExpensesPage() {
         expense_date: "",
         memo: "",
       });
+
+      setDeleteError(null);
 
       if (!tid || !Number.isInteger(numericId) || numericId <= 0) {
         setError("ページが見つかりません");
@@ -255,6 +267,50 @@ export default function ExpensesPage() {
     }
   }
 
+  async function handleDelete(expenseId: number) {
+    setDeleteError(null);
+    setDeletingExpenseId(expenseId);
+
+    try {
+      try {
+        await deleteExpense(numericId, expenseId);
+        if (expenseId === originalExpense?.id) {
+          setOriginalExpense(null);
+          setEditExpense(null);
+          setUpdateError(null);
+        }
+      } catch (err) {
+        if (err instanceof ApiError) {
+          if (err.status === 401) {
+            navigate("/login", { replace: true });
+            return;
+          }
+        }
+        console.error(err);
+        setDeleteError("支出を削除できませんでした");
+        return;
+      }
+
+      try {
+        const data: Expense[] = await getExpenses(numericId);
+        setExpenses(data);
+      } catch (err) {
+        if (err instanceof ApiError) {
+          if (err.status === 401) {
+            navigate("/login", { replace: true });
+            return;
+          }
+        }
+        console.error(err);
+        setDeleteError(
+          "支出を削除しましたが、支出一覧を取得できませんでした。再度削除せず、ページを再読み込みしてください。",
+        );
+      }
+    } finally {
+      setDeletingExpenseId(null);
+    }
+  }
+
   return (
     <>
       {expenses.length === 0 ? (
@@ -281,15 +337,31 @@ export default function ExpensesPage() {
                     setIsCreateOpen(false);
                     setUpdateError(null);
                     setCreateError(null);
+                    setDeleteError(null);
                   }}
                 >
                   編集
+                </button>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => {
+                    const confirmed =
+                      window.confirm("この支出を削除しますか？");
+                    if (confirmed) {
+                      void handleDelete(expense.id);
+                    }
+                  }}
+                >
+                  {deletingExpenseId === expense.id ? "削除中" : "削除"}
                 </button>
               </li>
             ))}
           </ul>
         </>
       )}
+
+      {deleteError && <p style={{ color: "red" }}>{deleteError}</p>}
 
       {editExpense && (
         <form
@@ -414,6 +486,7 @@ export default function ExpensesPage() {
                 setOriginalExpense(null);
                 setEditExpense(null);
                 setUpdateError(null);
+                setDeleteError(null);
               }}
             >
               キャンセル
@@ -432,6 +505,7 @@ export default function ExpensesPage() {
           setOriginalExpense(null);
           setEditExpense(null);
           setUpdateError(null);
+          setDeleteError(null);
         }}
         disabled={isBusy}
       >
