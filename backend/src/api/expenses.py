@@ -45,7 +45,7 @@ async def create_expense_api(
     posts = expense.model_dump(mode="json")
 
     # 支出データが旅行期間内の支出か否かを検証
-    await validate_activity_period(env.DB, tid, user_id, posts["expense_date"])
+    await validate_expense_period(env.DB, tid, user_id, posts["expense_date"])
 
     posted_data = await create_expense(env.DB, tid, posts, user_id)
 
@@ -73,7 +73,7 @@ async def update_expense_api(
         raise HTTPException(status_code=400, detail="No fields to update")
 
     if expense.expense_date is not None:
-        await validate_activity_period(env.DB, tid, user_id, updates["expense_date"])
+        await validate_expense_period(env.DB, tid, user_id, updates["expense_date"])
 
     update_data = await update_expense(env.DB, tid, updates, user_id, eid)
 
