@@ -7,6 +7,19 @@ from auth.dependencies import get_current_user_id
 router = APIRouter(prefix="/api/trips/{tid}/expenses", tags=["expenses"])
 
 
+async def validate_expense_period(
+    db, tid: int, user_id: int, expense_date: str
+) -> None:
+    trip_data = await get_trip(db, tid, user_id)
+    if trip_data is None:
+        raise HTTPException(status_code=404, detail="Trip not found")
+
+    if expense_date < trip_data["start_date"] or expense_date > trip_data["end_date"]:
+        raise HTTPException(
+            status_code=422, detail="Expense date must be within the trip period"
+        )
+
+
 @router.get("")
 async def list_expenses(
     request: Request, tid: int, user_id: int = Depends(get_current_user_id)
@@ -31,17 +44,8 @@ async def create_expense_api(
     env = request.scope["env"]
     posts = expense.model_dump(mode="json")
 
-    # 該当するtripを取得し該当なしなら404、該当あれば旅行期間内の支出か検証
-    trip_data = await get_trip(env.DB, tid, user_id)
-    if trip_data is None:
-        raise HTTPException(status_code=404, detail="Trip not found")
-    if (
-        posts["expense_date"] < trip_data["start_date"]
-        or posts["expense_date"] > trip_data["end_date"]
-    ):
-        raise HTTPException(
-            status_code=422, detail="Expense date must be within the trip period"
-        )
+    # 支出データが旅行期間内の支出か否かを検証
+    await validate_activity_period(env.DB, tid, user_id, posts["expense_date"])
 
     posted_data = await create_expense(env.DB, tid, posts, user_id)
 
@@ -64,20 +68,12 @@ async def update_expense_api(
 ):
     env = request.scope["env"]
     updates = expense.model_dump(exclude_unset=True, mode="json")
+
     if not updates:
         raise HTTPException(status_code=400, detail="No fields to update")
 
-    # 該当するtripを取得し該当なしなら404、該当あれば旅行期間内の支出か検証
-    trip_data = await get_trip(env.DB, tid, user_id)
-    if trip_data is None:
-        raise HTTPException(status_code=404, detail="Trip not found")
-    if updates.get("expense_date") and (
-        updates.get("expense_date") < trip_data["start_date"]
-        or updates.get("expense_date") > trip_data["end_date"]
-    ):
-        raise HTTPException(
-            status_code=422, detail="Expense date must be within the trip period"
-        )
+    if expense.expense_date is not None:
+        await validate_activity_period(env.DB, tid, user_id, updates["expense_date"])
 
     update_data = await update_expense(env.DB, tid, updates, user_id, eid)
 

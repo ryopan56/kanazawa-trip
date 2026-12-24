@@ -63,6 +63,17 @@ async def create_activity(db, tid, posts, user_id):
                 WHERE id = ?
                 AND trip_id = ?)
             )
+        AND EXISTS (
+            SELECT 1
+            FROM trips
+            WHERE id = ?
+            AND start_date <= date(?, '+9 hours')
+            AND end_date >= date(?, '+9 hours')
+            AND (
+                ? IS NULL
+                OR end_date >= date(?, '+9 hours')
+                )
+            )
         RETURNING
             id, trip_id, place_id, name, category, start_datetime, end_datetime, memo
         """)
@@ -79,6 +90,11 @@ async def create_activity(db, tid, posts, user_id):
             posts["place_id"],
             posts["place_id"],
             tid,
+            tid,
+            posts["start_datetime"],
+            posts["start_datetime"],
+            posts["end_datetime"],
+            posts["end_datetime"],
         )
         .run()
     )
@@ -103,10 +119,12 @@ async def update_activity(db, tid, updates, user_id, aid):
         values.append(value)
 
     pid = updates.get("place_id")
+    start_datetime = updates.get("start_datetime")
+    end_datetime = updates.get("end_datetime")
 
     sql = f"""
         UPDATE activities
-        SET {",".join(set_sql_parts)}
+        SET {",".join(set_sql_parts)}, updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
         AND trip_id = ?
         AND EXISTS (
@@ -122,12 +140,43 @@ async def update_activity(db, tid, updates, user_id, aid):
                 WHERE places.id = ?
                 AND places.trip_id = ?)
             )
+        AND (
+            ? IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM trips
+                WHERE id = ?
+                AND start_date <= date(?, '+9 hours')
+                AND end_date >= date(?, '+9 hours')
+                AND (
+                    ? IS NULL
+                    OR end_date >= date(?, '+9 hours')
+                    )
+                )
+            )
         RETURNING
             id, trip_id, place_id, name, category, start_datetime, end_datetime, memo
         """
 
     result = (
-        await db.prepare(sql).bind(*values, aid, tid, tid, user_id, pid, pid, tid).run()
+        await db.prepare(sql)
+        .bind(
+            *values,
+            aid,
+            tid,
+            tid,
+            user_id,
+            pid,
+            pid,
+            tid,
+            start_datetime,
+            tid,
+            start_datetime,
+            start_datetime,
+            end_datetime,
+            end_datetime,
+        )
+        .run()
     )
 
     if not result.results:
