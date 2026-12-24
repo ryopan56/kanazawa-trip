@@ -40,9 +40,27 @@ async def update_trip_api(
     if not updates:
         raise HTTPException(status_code=400, detail="No fields to update")
 
-    updated_trip = await update_trip(env.DB, tid, updates, user_id)
-    if updated_trip is None:
+    updated_trip, error = await update_trip(env.DB, tid, updates, user_id)
+    if error == "not_found":
         raise HTTPException(status_code=404, detail="Trip not found")
+    if error == "expenses":
+        raise HTTPException(
+            status_code=409, detail="Existing expenses fall outside the new trip period"
+        )
+    if error == "activities":
+        raise HTTPException(
+            status_code=409,
+            detail="Existing activities fall outside the new trip period",
+        )
+    if error == "both":
+        raise HTTPException(
+            status_code=409,
+            detail="Existing activities and expenses fall outside the new trip period",
+        )
+    if error == "conflict":
+        raise HTTPException(
+            status_code=409, detail="Trip update conflict. Please try again"
+        )
 
     return updated_trip
 
